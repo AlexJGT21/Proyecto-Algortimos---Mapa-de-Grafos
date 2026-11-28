@@ -1,7 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package Componentes;
 
 /**
@@ -67,7 +64,7 @@ public class Carretera {
      * get del costo de la carretera
      * @return csoto de la carretera
      */
-    public float getCosto() {
+    public int getCosto() {
         return costo;
     }
 

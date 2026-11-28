@@ -1,9 +1,7 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package Componentes;
 
+import java.util.AbstractList;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -12,21 +10,24 @@ import java.util.ArrayList;
  * @author le0jx
  */
 public class Ciudad {
+    
     private Ciudades nombre;
-    List<Carretera> carreteras;
-
+    private List<Carretera> carreteras;
+    
     /**
-     * constructor vacio de ciudad/nodo
+     * Constructor que inicia la lista de carreteras.
      */
     public Ciudad() {
+        this.carreteras = new ArrayList<>();
     }
 
     /**
-     * constructor con nombre de la ciudad/nodo
-     * @param nombre nombre de la ciudad
+     * Constructor de las ciudades y las carreteras
+     * @param nombre Nombre de las ciudades
      */
     public Ciudad(Ciudades nombre) {
         this.nombre = nombre;
+        this.carreteras = new ArrayList<>();
     }
 
     /**
@@ -36,7 +37,7 @@ public class Ciudad {
      */
     public Ciudad(Ciudades nombre, List<Carretera> carreteras) {
         this.nombre = nombre;
-        this.carreteras = carreteras;
+        this.carreteras = (carreteras != null)? carreteras : new ArrayList<>();
     }
 
     /**
@@ -76,8 +77,10 @@ public class Ciudad {
      * @param carretera carretera a añadir
      */
     public void añadirCarretera(Carretera carretera){
-        carreteras = new ArrayList<>();
-            carreteras.add(carretera);
+        if (this.carreteras == null) {
+            this.carreteras =  new ArrayList<>();            
+        }
+        this.carreteras.add(carretera);
     }
 
     @Override

@@ -1,7 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package Componentes;
 
 import java.util.ArrayList;
@@ -13,8 +10,9 @@ import java.util.Random;
  * @author le0jx
  */
 public class Mapa {
-    List<Ciudad> ciudades;
-    List<Carretera> carreteras;
+    
+    private List<Ciudad> ciudades;
+    private List<Carretera> carreteras;
     private Random random = new Random();
 
     /**
@@ -28,7 +26,33 @@ public class Mapa {
         CarreterasDeCiudades();
 //        imprimirMapa();
     }
+    
+    /**
+     * Constructor que inicializa la cantidad de carreteras
+     * minimo y maximo de ciudades
+     * @param cantidadCiudades Cantidad de ciudades
+     * @param minimo Minimo de ciudades
+     * @param maximo Maximo de cuidades
+     */
+    public Mapa(int cantidadCiudades, int minimo, int maximo) {
+        iniciadorCiudades(cantidadCiudades);
+        inicializadorCarreteras(minimo, maximo);
+        CarreterasDeCiudades();
+    }
 
+    /**
+     * Metodo que genera cantidas de ciudades de manera aleatoria
+     * @param cantidad Cantidad de ciudades generadas
+     */
+    public void iniciadorCiudades(int cantidad) {
+        ciudades = new ArrayList<>();
+        Ciudades[] todas = Ciudades.values();
+        int limite = Math.min(cantidad, todas.length);
+        for (int i = 0; i < limite; i++) {
+            ciudades.add(new Ciudad(todas[i]));
+        }
+    }
+    
     /**
      * get de la lista de ciudades del mapa
      * @return lista de ciudades
@@ -188,7 +212,7 @@ public class Mapa {
             else{carreterasLimpiadas++;}
         }
         carreteras = listaLimpia;
-//        System.out.println("de: "+ numAntes+" carreteras se limpiaron: " + carreterasLimpiadas + " dejando: " + carreteras.size() + " carreteras");
+        System.out.println("de: "+ numAntes+" carreteras se limpiaron: " + carreterasLimpiadas + " dejando: " + carreteras.size() + " carreteras");
     }
     
     /**
@@ -198,7 +222,7 @@ public class Mapa {
     for(int i = 0; i < carreteras.size(); i++){
             for(int j = 0; j < ciudades.size(); j++){
                 if(carreteras.get(i).getOrigen().getNombre() == ciudades.get(j).getNombre()){
-//                    System.out.println("se añadira la carretera: " + carreteras.get(i) + " en la lista de la ciudad" + ciudades.get(j));
+                    System.out.println("se añadira la carretera: " + carreteras.get(i) + " en la lista de la ciudad" + ciudades.get(j));
                     ciudades.get(j).añadirCarretera(carreteras.get(i));
                 }
             }
