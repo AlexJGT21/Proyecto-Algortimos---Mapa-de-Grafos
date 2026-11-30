@@ -68,9 +68,8 @@ public class LienzoMapa  extends JPanel{
 
         for (int i = 0; i < n; i++) {
             double angulo = (2 * Math.PI * i) / n;
-            double factor = (n > 12 && i % 2 == 1) ? 0.72 : 1.0;
-            int px = cx + (int) (rx * factor * Math.cos(angulo));
-            int py = cy + (int) (ry * factor * Math.sin(angulo));
+            int px = cx + (int) (rx * Math.cos(angulo));
+            int py = cy + (int) (ry * Math.sin(angulo));
             posiciones.put(ciudades.get(i), new Point(px, py));
         }
     }
@@ -110,6 +109,12 @@ public class LienzoMapa  extends JPanel{
             for (Carretera c : mapa.getCarreteras()) {
                 if (!esAristaDeRuta(c)) {
                     dibujarArista(g2, c, new Color(160, 170, 185, 140), 1.2f, false);
+                }
+            }
+            // pesos de las aristas normales
+            for (Carretera c : mapa.getCarreteras()) {
+                if (!esAristaDeRuta(c)) {
+                    dibujarPeso(g2, c);
                 }
             }
             for (Carretera c : mapa.getCarreteras()) {
@@ -175,9 +180,40 @@ public class LienzoMapa  extends JPanel{
 
         if (mostrarCosto) {
             g2.setFont(new Font("Arial", Font.BOLD, 11));
+            // fondo blanco
+            String texto = String.valueOf(c.getCosto());
+            FontMetrics fm = g2.getFontMetrics();
+            int x = (p1.x + ax) / 2 + 3;
+            int y = (p1.y + ay) / 2 - 3;
+            g2.setColor(Color.WHITE);
+            g2.fillRect(x - 2, y - fm.getAscent(), fm.stringWidth(texto) + 4, fm.getAscent() + 2);
             g2.setColor(new Color(150, 15, 15));
-            g2.drawString(String.valueOf(c.getCosto()), (p1.x + ax) / 2 + 3, (p1.y + ay) / 2 - 3);
+            g2.drawString(texto, x, y);
         }
+    }
+
+    /**
+     * Dibuja el peso (costo) de una arista normal a la mitad de su linea,
+     * en gris y con un fondo blanco para que se lea aunque se crucen lineas.
+     * @param g2 graficos del lienzo
+     * @param c carretera a la que se le dibuja el peso
+     */
+    private void dibujarPeso(Graphics2D g2, Carretera c) {
+        Point p1 = posiciones.get(c.getOrigen());
+        Point p2 = posiciones.get(c.getDestino());
+        if (p1 == null || p2 == null) {
+            return;
+        }
+        String texto = String.valueOf(c.getCosto());
+        g2.setFont(new Font("Arial", Font.PLAIN, 9));
+        FontMetrics fm = g2.getFontMetrics();
+        int x = (p1.x + p2.x) / 2 - fm.stringWidth(texto) / 2;
+        int y = (p1.y + p2.y) / 2 + fm.getAscent() / 2;
+
+        g2.setColor(new Color(255, 255, 255, 200));
+        g2.fillRect(x - 1, y - fm.getAscent(), fm.stringWidth(texto) + 2, fm.getAscent() + 1);
+        g2.setColor(new Color(90, 100, 115));
+        g2.drawString(texto, x, y);
     }
     
 
