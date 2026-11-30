@@ -11,9 +11,12 @@ import java.awt.GridLayout;
 import java.awt.event.ItemEvent;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import java.io.OutputStream;
+import java.io.PrintStream;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
@@ -33,7 +36,12 @@ public class MapaDeGrafo extends javax.swing.JFrame {
     private final Random random = new Random();
     private static final int MIN_CIUDADES = 10;
     private static final int MAX_CIUDADES = 20;
-    private JComboBox<String> jComboAlgoritmo;
+    private static final int CALENTAMIENTO = 5;
+    private static final int REPETICIONES = 20;
+    private static final String[] NOMBRES_ALGORITMOS = {
+        "Dijkstra", "Bellman-Ford", "DAG-Shortest Path", "Floyd-Warshall"
+    };
+    private JCheckBox[] checkAlgoritmos;
     private JButton btnGenerar;
     private JButton btnCalcular;
     private JLabel lblResultado;
@@ -70,7 +78,7 @@ public class MapaDeGrafo extends javax.swing.JFrame {
           mapa = new Mapa(cantidad, 1, 5);
           lienzo.setMapa(mapa);
           recargarCombos();
-          lblResultado.setText("<html><body style='width:265px'>Grafo generado (" + cantidad + " ciudades).</body></html>");
+          lblResultado.setText("<html><body style='width:210px'>Grafo generado (" + cantidad + " ciudades).</body></html>");
         });
 
         // Calcular ruta, mostrar costo y comparar rapidez entre algoritmos
@@ -86,12 +94,6 @@ public class MapaDeGrafo extends javax.swing.JFrame {
         jComboDestino.setMinimumSize(tamCombo);
         jComboDestino.setMaximumSize(tamCombo);
 
-        if (jComboAlgoritmo != null) {
-            jComboAlgoritmo.setPreferredSize(tamCombo);
-            jComboAlgoritmo.setMinimumSize(tamCombo);
-            jComboAlgoritmo.setMaximumSize(tamCombo);
-        }
-
         // Panel izquierdo con ancho fijo para mantener alineados los controles
         JPanel panelIzquierdo = new JPanel();
         panelIzquierdo.setBackground(new Color(51, 51, 51));
@@ -101,6 +103,9 @@ public class MapaDeGrafo extends javax.swing.JFrame {
         panelIzquierdo.setMinimumSize(new Dimension(265, 476));
         panelIzquierdo.setMaximumSize(new Dimension(265, Integer.MAX_VALUE));
 
+        jLabel1.setFont(new Font("Arial", Font.BOLD, 16));
+        jLabel2.setFont(new Font("Arial", Font.BOLD, 16));
+
         // Alinear a la izquierda para que BoxLayout respete preferredSize/maximumSize
         jLabel1.setAlignmentX(LEFT_ALIGNMENT);
         jComboInicio.setAlignmentX(LEFT_ALIGNMENT);
@@ -108,7 +113,10 @@ public class MapaDeGrafo extends javax.swing.JFrame {
         jComboDestino.setAlignmentX(LEFT_ALIGNMENT);
         if (panelExtra != null) {
             panelExtra.setAlignmentX(LEFT_ALIGNMENT);
+            // evitar que BoxLayout estire las filas (los botones se veian muy altos)
+            panelExtra.setMaximumSize(new Dimension(241, panelExtra.getPreferredSize().height));
         }
+        lblResultado.setAlignmentX(LEFT_ALIGNMENT);
 
         panelIzquierdo.add(jLabel1);
         panelIzquierdo.add(javax.swing.Box.createVerticalStrut(4));
@@ -121,6 +129,9 @@ public class MapaDeGrafo extends javax.swing.JFrame {
             panelIzquierdo.add(javax.swing.Box.createVerticalStrut(12));
             panelIzquierdo.add(panelExtra);
         }
+        // resultados debajo de los controles, fuera de la cuadricula para que no se corten
+        panelIzquierdo.add(javax.swing.Box.createVerticalStrut(12));
+        panelIzquierdo.add(lblResultado);
 
         // Reorganizar ventana: panel izquierdo a la izquierda y lienzo del grafo al centro
         getContentPane().removeAll();
@@ -146,26 +157,28 @@ public class MapaDeGrafo extends javax.swing.JFrame {
     }
 
     private void agregarControles() {
-        jComboAlgoritmo = new JComboBox<>(new String[]{
-            "Dijkstra",
-            "Bellman-Ford",
-            "DAG-Shortest Path",
-            "Floyd-Warshall",
-            "Comparar Rapidez"
-        });
+        // una casilla por algoritmo para poder elegir 2 o mas
+        checkAlgoritmos = new JCheckBox[NOMBRES_ALGORITMOS.length];
+        for (int i = 0; i < NOMBRES_ALGORITMOS.length; i++) {
+            checkAlgoritmos[i] = new JCheckBox(NOMBRES_ALGORITMOS[i]);
+            checkAlgoritmos[i].setOpaque(false);
+            checkAlgoritmos[i].setForeground(Color.WHITE);
+            checkAlgoritmos[i].setFont(new Font("Arial", Font.PLAIN, 13));
+        }
         btnGenerar = new JButton("Generar Grafo Aleatorio");
         btnCalcular = new JButton("Calcular Ruta");
-        lblResultado = new JLabel("<html><body style='width:265px'>Selecciona origen, destino y algoritmo.</body></html>");
+        lblResultado = new JLabel("<html><body style='width:210px'>Selecciona origen, destino y al menos 2 algoritmos.</body></html>");
         lblResultado.setForeground(Color.WHITE);
         lblResultado.setFont(new Font("Arial", Font.PLAIN, 13));
 
         panelExtra = new JPanel(new GridLayout(0, 1, 4, 4));
         panelExtra.setOpaque(false);
         panelExtra.add(btnGenerar);
-        panelExtra.add(crearEtiqueta("Algoritmo:"));
-        panelExtra.add(jComboAlgoritmo);
+        panelExtra.add(crearEtiqueta("Algoritmos (elige 2 o más):"));
+        for (JCheckBox check : checkAlgoritmos) {
+            panelExtra.add(check);
+        }
         panelExtra.add(btnCalcular);
-        panelExtra.add(lblResultado);
 
         panelExtra.setBounds(14, 370, 295, 255);
         jPanel1.add(panelExtra);
@@ -235,46 +248,106 @@ public class MapaDeGrafo extends javax.swing.JFrame {
 
         Ciudad cOrigen = UtilidadesGrafo.buscarCiudad(mapa, oEnum);
         Ciudad cDestino = UtilidadesGrafo.buscarCiudad(mapa, dEnum);
-        String alg = (String) jComboAlgoritmo.getSelectedItem();
 
-        if ("Comparar Rapidez".equals(alg)) {
-            String[] candidatos = {"Dijkstra", "Bellman-Ford", "DAG-Shortest Path", "Floyd-Warshall"};
-            String masRapido = "";
-            double mejorMs = Double.MAX_VALUE;
-            List<Ciudad> mejorRuta = Collections.emptyList();
-
-            for (String nombreAlg : candidatos) {
-                long t0 = System.nanoTime();
-                List<Ciudad> r = correrAlgoritmo(nombreAlg, oEnum, dEnum);
-                double ms = (System.nanoTime() - t0) / 1_000_000.0;
-                if (!r.isEmpty() && ms < mejorMs) {
-                    mejorMs = ms;
-                    masRapido = nombreAlg;
-                    mejorRuta = r;
-                }
+        // algoritmos que el usuario marco
+        List<String> elegidos = new ArrayList<>();
+        for (JCheckBox check : checkAlgoritmos) {
+            if (check.isSelected()) {
+                elegidos.add(check.getText());
             }
-
-            int costo = calcularCostoTotal(mejorRuta);
-            String msg = mejorRuta.isEmpty()
-                    ? "Sin ruta encontrada entre " + oEnum + " y " + dEnum + "."
-                    : "Más rápido: " + masRapido + " (" + String.format("%.3f", mejorMs) + " ms) | Costo: " + costo;
-            lblResultado.setText("<html><body style='width:265px'>" + msg + "</body></html>");
-            lienzo.setRutaResultado(cOrigen, cDestino, mejorRuta, msg);
+        }
+        if (elegidos.size() < 2) {
+            lblResultado.setText("<html><body style='width:210px'>Selecciona al menos 2 algoritmos para comparar.</body></html>");
             return;
         }
 
-        long inicio = System.nanoTime();
-        List<Ciudad> ruta = correrAlgoritmo(alg, oEnum, dEnum);
-        double ms = (System.nanoTime() - inicio) / 1_000_000.0;
-        int costo = calcularCostoTotal(ruta);
+        // ejecutar cada algoritmo elegido y medir su tiempo
+        StringBuilder tabla = new StringBuilder("<b>Resultados:</b><br>");
+        String masRapido = "";
+        double mejorMs = Double.MAX_VALUE;
+        List<Ciudad> rutaMasRapido = Collections.emptyList();
 
-        String texto = ruta.isEmpty()
-                ? alg + ": Sin ruta (" + String.format("%.3f", ms) + " ms)"
-                : alg + " (" + String.format("%.3f", ms) + " ms) | Costo: " + costo;
-        lblResultado.setText("<html><body style='width:265px'>" + texto + "</body></html>");
-        lienzo.setRutaResultado(cOrigen, cDestino, ruta, texto);
+        // tiempos promedio medidos sin imprimir en consola
+        double[] tiempos = medirTiempos(elegidos, oEnum, dEnum);
+
+        for (int i = 0; i < elegidos.size(); i++) {
+            String nombreAlg = elegidos.get(i);
+            // ejecucion normal (con mensajes en consola) para obtener la ruta
+            List<Ciudad> r = correrAlgoritmo(nombreAlg, oEnum, dEnum);
+            double ms = tiempos[i];
+
+            tabla.append(nombreAlg).append(": ").append(String.format("%.3f", ms)).append(" ms");
+            tabla.append(r.isEmpty() ? " | sin ruta" : " | costo " + calcularCostoTotal(r)).append("<br>");
+
+            if (ms < mejorMs) {
+                mejorMs = ms;
+                masRapido = nombreAlg;
+                rutaMasRapido = r;
+            }
+        }
+
+        tabla.append("<br><b>Más rápido: ").append(masRapido).append("</b>");
+        String resumenLienzo;
+        if (rutaMasRapido.isEmpty()) {
+            tabla.append("<br>No existe un camino dirigido de ").append(oEnum).append(" a ").append(dEnum).append(".");
+            resumenLienzo = "No existe un camino dirigido de " + oEnum + " a " + dEnum + ". Más rápido: " + masRapido;
+        } else {
+            int costo = calcularCostoTotal(rutaMasRapido);
+            tabla.append("<br><b>Ruta:</b> ").append(textoRuta(rutaMasRapido));
+            tabla.append("<br>Costo de la ruta: ").append(costo);
+            resumenLienzo = "Más rápido: " + masRapido + " (" + String.format("%.3f", mejorMs) + " ms) | Costo: " + costo;
+        }
+        lblResultado.setText("<html><body style='width:210px'>" + tabla + "</body></html>");
+        lienzo.setRutaResultado(cOrigen, cDestino, rutaMasRapido, resumenLienzo);
     }
     
+    /**
+     * Mide el tiempo promedio de cada algoritmo de forma justa:
+     * Priemro apaga la consola porque imprimir es mucho mas lento que el algoritmo.
+     * Luego ejecuta cada algoritmo algunas veces sin medir (calentamiento), 
+     * porque Java ejecuta mas lento un codigo las primeras veces.
+     * Por ultimo, ejecuta cada algoritmo "REPETICIONES" veces y saca el promedio.
+     * @return tiempo promedio en milisegundos de cada algoritmo (mismo orden que la lista)
+     */
+    private double[] medirTiempos(List<String> elegidos, Ciudades oEnum, Ciudades dEnum) {
+        double[] tiempos = new double[elegidos.size()];
+        PrintStream consola = System.out;
+        System.setOut(new PrintStream(OutputStream.nullOutputStream()));
+        try {
+            for (String alg : elegidos) {
+                for (int c = 0; c < CALENTAMIENTO; c++) {
+                    correrAlgoritmo(alg, oEnum, dEnum);
+                }
+            }
+            for (int i = 0; i < elegidos.size(); i++) {
+                long t0 = System.nanoTime();
+                for (int r = 0; r < REPETICIONES; r++) {
+                    correrAlgoritmo(elegidos.get(i), oEnum, dEnum);
+                }
+                tiempos[i] = (System.nanoTime() - t0) / 1_000_000.0 / REPETICIONES;
+            }
+        } finally {
+            System.setOut(consola); // volver a encender la consola
+        }
+        return tiempos;
+    }
+
+    /**
+     * Convierte la ruta en texto
+     * @param ruta lista de ciudades de la ruta
+     * @return la ruta como texto
+     */
+    private String textoRuta(List<Ciudad> ruta) {
+        StringBuilder texto = new StringBuilder();
+        for (int i = 0; i < ruta.size(); i++) {
+            texto.append(ruta.get(i).getNombre());
+            if (i < ruta.size() - 1) {
+                texto.append(" → ");
+            }
+        }
+        return texto.toString();
+    }
+
     private List<Ciudad> correrAlgoritmo(String alg, Ciudades oEnum, Ciudades dEnum) {
         if ("Bellman-Ford".equals(alg)) {
             return BellmanFord.ejecutar(mapa, oEnum, dEnum);
