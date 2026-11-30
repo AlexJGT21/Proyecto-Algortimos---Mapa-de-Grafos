@@ -2,6 +2,7 @@
 package Componentes;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -165,20 +166,33 @@ public class Mapa {
     }
     
     /**
-     * inicializa y llena la lista de carreteras asignando un valor random de -1000 a 1000 a una carretera al azar
+     * inicializa y llena la lista de carreteras generando un grafo dirigido aciclico (DAG).
+     * Primero se acomodan las ciudades en un orden aleatorio y despues cada ciudad
+     * solo puede tener carreteras hacia ciudades que estan DESPUES de ella en ese orden,
+     * asi nunca se forma un ciclo. Cada carretera tiene un costo random de 1 a 100
+     * y no se repiten carreteras con el mismo origen y destino.
      * @param minimo cantidadad minima de carreteras que nacen de la ciudad
      * @param maximo cantidad maxima de carreteras que nacen de la ciudad
      */
     public void inicializadorCarreteras(int minimo, int maximo){
-        
+
         carreteras = new ArrayList<>();
         int numCiudades = ciudades.size();
+
+        // orden aleatorio de las ciudades: decide las direcciones de las carreteras
+        List<Ciudad> orden = new ArrayList<>(ciudades);
+        Collections.shuffle(orden, random);
+
         for(int i = 0; i < numCiudades; i++){
-            int cantidad = random.nextInt(minimo,(maximo+1));
+            // posibles destinos: solo las ciudades que van despues en el orden
+            List<Ciudad> posiblesDestinos = new ArrayList<>(orden.subList(i + 1, numCiudades));
+            Collections.shuffle(posiblesDestinos, random);
+
+            int cantidad = Math.min(random.nextInt(minimo,(maximo+1)), posiblesDestinos.size());
             for(int j = 0; j < cantidad; j++){
-                int costo = random.nextInt(-1000, 1001);
-                carreteras.add(new Carretera(ciudades.get(i), ciudades.get(random.nextInt(numCiudades)), costo));
-            }   
+                int costo = random.nextInt(1, 101);
+                carreteras.add(new Carretera(orden.get(i), posiblesDestinos.get(j), costo));
+            }
         }
         limpezaCarreteras();
     }

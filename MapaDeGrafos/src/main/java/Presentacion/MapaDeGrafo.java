@@ -14,10 +14,9 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JSpinner;
-import javax.swing.SpinnerNumberModel;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 /**
  *
@@ -31,7 +30,9 @@ public class MapaDeGrafo extends javax.swing.JFrame {
     private Mapa mapa;
     private LienzoMapa  lienzo;
     private JPanel panelExtra;
-    private JSpinner jSpinnerCiudades;
+    private final Random random = new Random();
+    private static final int MIN_CIUDADES = 10;
+    private static final int MAX_CIUDADES = 20;
     private JComboBox<String> jComboAlgoritmo;
     private JButton btnGenerar;
     private JButton btnCalcular;
@@ -40,7 +41,7 @@ public class MapaDeGrafo extends javax.swing.JFrame {
     public MapaDeGrafo() {
         initComponents();
 
-        mapa = new Mapa(10, 1, 5);
+        mapa = new Mapa(cantidadAleatoriaCiudades(), 1, 5);
 
         // LienzoMapa dentro de jPanel2
         lienzo = new LienzoMapa(mapa);
@@ -63,9 +64,9 @@ public class MapaDeGrafo extends javax.swing.JFrame {
             }
         });
 
-        // Generar nuevo grafo aleatorio (mínimo 10 nodos)
+        // Generar nuevo grafo aleatorio (mínimo 10 nodos, cantidad aleatoria)
         btnGenerar.addActionListener(e -> {
-          int cantidad = Math.max(10, (Integer) jSpinnerCiudades.getValue());
+          int cantidad = cantidadAleatoriaCiudades();
           mapa = new Mapa(cantidad, 1, 5);
           lienzo.setMapa(mapa);
           recargarCombos();
@@ -134,12 +135,22 @@ public class MapaDeGrafo extends javax.swing.JFrame {
     }
 
     
+    /**
+     * Genera de forma aleatoria la cantidad de ciudades (nodos) del grafo,
+     * entre MIN_CIUDADES (10, minimo que pide el proyecto) y MAX_CIUDADES.
+     * @return cantidad aleatoria de ciudades
+     */
+    private int cantidadAleatoriaCiudades() {
+        int maximo = Math.min(MAX_CIUDADES, Ciudades.values().length);
+        return random.nextInt(MIN_CIUDADES, maximo + 1);
+    }
+
     private void agregarControles() {
-        jSpinnerCiudades = new JSpinner(new SpinnerNumberModel(10, 10, Ciudades.values().length, 1));
         jComboAlgoritmo = new JComboBox<>(new String[]{
             "Dijkstra",
             "Bellman-Ford",
             "DAG-Shortest Path",
+            "Floyd-Warshall",
             "Comparar Rapidez"
         });
         btnGenerar = new JButton("Generar Grafo Aleatorio");
@@ -150,8 +161,6 @@ public class MapaDeGrafo extends javax.swing.JFrame {
 
         panelExtra = new JPanel(new GridLayout(0, 1, 4, 4));
         panelExtra.setOpaque(false);
-        panelExtra.add(crearEtiqueta("Cantidad de ciudades (>= 10):"));
-        panelExtra.add(jSpinnerCiudades);
         panelExtra.add(btnGenerar);
         panelExtra.add(crearEtiqueta("Algoritmo:"));
         panelExtra.add(jComboAlgoritmo);
@@ -229,7 +238,7 @@ public class MapaDeGrafo extends javax.swing.JFrame {
         String alg = (String) jComboAlgoritmo.getSelectedItem();
 
         if ("Comparar Rapidez".equals(alg)) {
-            String[] candidatos = {"Dijkstra", "Bellman-Ford", "DAG-Shortest Path"};
+            String[] candidatos = {"Dijkstra", "Bellman-Ford", "DAG-Shortest Path", "Floyd-Warshall"};
             String masRapido = "";
             double mejorMs = Double.MAX_VALUE;
             List<Ciudad> mejorRuta = Collections.emptyList();
@@ -271,6 +280,8 @@ public class MapaDeGrafo extends javax.swing.JFrame {
             return BellmanFord.ejecutar(mapa, oEnum, dEnum);
         } else if ("DAG-Shortest Path".equals(alg)) {
             return OrdenTopologico.ejecutar(mapa, oEnum, dEnum);
+        } else if ("Floyd-Warshall".equals(alg)) {
+            return FloydWarshall.ejecutar(mapa, oEnum, dEnum);
         }
         return Dijkstra.ejecutar(mapa, oEnum, dEnum);
     }
