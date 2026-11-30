@@ -1,10 +1,23 @@
 
 package Presentacion;
 
-import Componentes.Ciudades;
-import Componentes.Mapa;
+import Algoritmos.*;
+import Componentes.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.event.ItemEvent;
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
+import java.util.Collections;
+import java.util.List;
 
 /**
  *
@@ -15,27 +28,167 @@ public class MapaDeGrafo extends javax.swing.JFrame {
     private Ciudades ciudades;
     private Ciudades comboUno;
     private boolean actualizado = false;
-    Mapa m = new Mapa(1, 5);
-
-    public MapaDeGrafo() {        
+    private Mapa mapa;
+    private LienzoMapa  lienzo;
+    private JPanel panelExtra;
+    private JSpinner jSpinnerCiudades;
+    private JComboBox<String> jComboAlgoritmo;
+    private JButton btnGenerar;
+    private JButton btnCalcular;
+    private JLabel lblResultado;
+    
+    public MapaDeGrafo() {
         initComponents();
+
+        mapa = new Mapa(10, 1, 5);
+
+        // LienzoMapa dentro de jPanel2
+        lienzo = new LienzoMapa(mapa);
+        jPanel2.setLayout(new BorderLayout());
+        jPanel2.removeAll();
+        jPanel2.add(lienzo, BorderLayout.CENTER);
+        jPanel2.revalidate();
+        jPanel2.repaint();
+
+        // Agregar controles de generación aleatoria y algoritmos a jPanel1
+        agregarControles();
         
-        //Asignamos los valores al comboBox inicio y destino
-        jComboInicio.setModel(new DefaultComboBoxModel<>(Ciudades.values()));
-        jComboDestino.setModel(new DefaultComboBoxModel<>(Ciudades.values()));
-        
-        //Evitamos duplicados al seleciconar ciudades
-        jComboInicio.addActionListener(e -> actualizarDestionos());
-        
-        //Titulo de la app
-        setTitle("GEO-RUTA");        
-        
-        //Desactivamos la edición del ancho y largo de la pantalla.
-        setResizable(false);        
-        
-        //Localización de la pantalla en el centro al iniciar 
+        // Asignamos los valores al comboBox inicio y destino
+        recargarCombos();
+
+        // Evitamos duplicados al seleccionar ciudades sin apilar listeners
+        jComboInicio.addItemListener(e -> {
+            if (e.getStateChange() == ItemEvent.SELECTED && !actualizado) {
+                actualizarDestinos();
+            }
+        });
+
+        // Generar nuevo grafo aleatorio (mínimo 10 nodos)
+        btnGenerar.addActionListener(e -> {
+          int cantidad = Math.max(10, (Integer) jSpinnerCiudades.getValue());
+          mapa = new Mapa(cantidad, 1, 5);
+          lienzo.setMapa(mapa);
+          recargarCombos();
+          lblResultado.setText("<html><body style='width:265px'>Grafo generado (" + cantidad + " ciudades).</body></html>");
+        });
+
+        // Calcular ruta, mostrar costo y comparar rapidez entre algoritmos
+        btnCalcular.addActionListener(e -> ejecutarRuta());
+
+        // Fijar tamaño de los combo boxes para que no crezcan al redimensionar la ventana
+        Dimension tamCombo = new Dimension(240, 32);
+        jComboInicio.setPreferredSize(tamCombo);
+        jComboInicio.setMinimumSize(tamCombo);
+        jComboInicio.setMaximumSize(tamCombo);
+
+        jComboDestino.setPreferredSize(tamCombo);
+        jComboDestino.setMinimumSize(tamCombo);
+        jComboDestino.setMaximumSize(tamCombo);
+
+        if (jComboAlgoritmo != null) {
+            jComboAlgoritmo.setPreferredSize(tamCombo);
+            jComboAlgoritmo.setMinimumSize(tamCombo);
+            jComboAlgoritmo.setMaximumSize(tamCombo);
+        }
+
+        // Panel izquierdo con ancho fijo para mantener alineados los controles
+        JPanel panelIzquierdo = new JPanel();
+        panelIzquierdo.setBackground(new Color(51, 51, 51));
+        panelIzquierdo.setLayout(new javax.swing.BoxLayout(panelIzquierdo, javax.swing.BoxLayout.Y_AXIS));
+        panelIzquierdo.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        panelIzquierdo.setPreferredSize(new Dimension(265, 476));
+        panelIzquierdo.setMinimumSize(new Dimension(265, 476));
+        panelIzquierdo.setMaximumSize(new Dimension(265, Integer.MAX_VALUE));
+
+        // Alinear a la izquierda para que BoxLayout respete preferredSize/maximumSize
+        jLabel1.setAlignmentX(LEFT_ALIGNMENT);
+        jComboInicio.setAlignmentX(LEFT_ALIGNMENT);
+        jLabel2.setAlignmentX(LEFT_ALIGNMENT);
+        jComboDestino.setAlignmentX(LEFT_ALIGNMENT);
+        if (panelExtra != null) {
+            panelExtra.setAlignmentX(LEFT_ALIGNMENT);
+        }
+
+        panelIzquierdo.add(jLabel1);
+        panelIzquierdo.add(javax.swing.Box.createVerticalStrut(4));
+        panelIzquierdo.add(jComboInicio);
+        panelIzquierdo.add(javax.swing.Box.createVerticalStrut(12));
+        panelIzquierdo.add(jLabel2);
+        panelIzquierdo.add(javax.swing.Box.createVerticalStrut(4));
+        panelIzquierdo.add(jComboDestino);
+        if (panelExtra != null) {
+            panelIzquierdo.add(javax.swing.Box.createVerticalStrut(12));
+            panelIzquierdo.add(panelExtra);
+        }
+
+        // Reorganizar ventana: panel izquierdo a la izquierda y lienzo del grafo al centro
+        getContentPane().removeAll();
+        getContentPane().setLayout(new BorderLayout(8, 0));
+        getContentPane().add(panelIzquierdo, BorderLayout.WEST);
+        getContentPane().add(jPanel2, BorderLayout.CENTER);
+
+        setResizable(true);
+        setSize(900, 600);
+        setMinimumSize(new Dimension(800, 600));
         setLocationRelativeTo(null);
-        
+    }
+
+    
+    private void agregarControles() {
+        jSpinnerCiudades = new JSpinner(new SpinnerNumberModel(10, 10, Ciudades.values().length, 1));
+        jComboAlgoritmo = new JComboBox<>(new String[]{
+            "Dijkstra",
+            "Bellman-Ford",
+            "DAG-Shortest Path",
+            "Comparar Rapidez"
+        });
+        btnGenerar = new JButton("Generar Grafo Aleatorio");
+        btnCalcular = new JButton("Calcular Ruta");
+        lblResultado = new JLabel("<html><body style='width:265px'>Selecciona origen, destino y algoritmo.</body></html>");
+        lblResultado.setForeground(Color.WHITE);
+        lblResultado.setFont(new Font("Arial", Font.PLAIN, 13));
+
+        panelExtra = new JPanel(new GridLayout(0, 1, 4, 4));
+        panelExtra.setOpaque(false);
+        panelExtra.add(crearEtiqueta("Cantidad de ciudades (>= 10):"));
+        panelExtra.add(jSpinnerCiudades);
+        panelExtra.add(btnGenerar);
+        panelExtra.add(crearEtiqueta("Algoritmo:"));
+        panelExtra.add(jComboAlgoritmo);
+        panelExtra.add(btnCalcular);
+        panelExtra.add(lblResultado);
+
+        panelExtra.setBounds(14, 370, 295, 255);
+        jPanel1.add(panelExtra);
+        jPanel1.revalidate();
+        jPanel1.repaint();
+    }
+       
+    private JLabel crearEtiqueta(String texto) {
+        JLabel lbl = new JLabel(texto);
+        lbl.setFont(new Font("Arial", Font.BOLD, 15));
+        lbl.setForeground(Color.WHITE);
+        return lbl;
+    }
+
+    private void recargarCombos() {
+        actualizado = true;
+        jComboInicio.setModel(new DefaultComboBoxModel<>());
+        jComboDestino.setModel(new DefaultComboBoxModel<>());
+
+        for (Ciudad c : mapa.getCiudades()) {
+            jComboInicio.addItem(c.getNombre());
+            jComboDestino.addItem(c.getNombre());
+        }
+
+        comboUno = (Ciudades) jComboInicio.getSelectedItem();
+        if (comboUno != null) {
+            jComboDestino.removeItem(comboUno);
+        }
+        if (jComboDestino.getItemCount() > 0) {
+            jComboDestino.setSelectedIndex(0);
+        }
+        actualizado = false;
     }
     
     /**
@@ -44,34 +197,105 @@ public class MapaDeGrafo extends javax.swing.JFrame {
      * Eliminando la ciudad destino
      * Motivo: Nos evita recorrer desde inicio a destino desde el mismo origen.
      */
-    private void actualizarDestionos() {
-        //Primero seleccionamos la ciudad del combo inicio
-        comboUno = (Ciudades) jComboInicio.getSelectedItem();
-        //Con la ciudad seleciconada, la eliminamos del combo destino.
-        jComboDestino.removeItem(comboUno);   
-        
-        //Ahora para que cada vez que se mantiene en ejecución
-        jComboInicio.addItemListener(e -> {
-            if(e.getStateChange() == ItemEvent.SELECTED && !actualizado) {
-                actualizado = true;
-                Ciudades nuevoSeleccionado = (Ciudades) e.getItem();
-                
-                Object destinoActual = jComboDestino.getSelectedItem();
-                
-                jComboDestino.removeAllItems();
-                
-                for (Ciudades ciudad: Ciudades.values()) {
-                    if (!ciudad.equals(nuevoSeleccionado)) {
-                        jComboDestino.addItem(ciudad);
-                    }                    
+    private void actualizarDestinos() {
+            actualizado = true;
+            comboUno = (Ciudades) jComboInicio.getSelectedItem();
+            ciudades = comboUno;
+            Object destinoActual = jComboDestino.getSelectedItem();
+
+            jComboDestino.removeAllItems();
+            for (Ciudad c : mapa.getCiudades()) {
+                if (!c.getNombre().equals(comboUno)) {
+                    jComboDestino.addItem(c.getNombre());
                 }
-                
-                jComboDestino.setSelectedItem(destinoActual);
-                
-                actualizado = false;
             }
-        });
+
+            if (destinoActual != null && !destinoActual.equals(comboUno)) {
+                jComboDestino.setSelectedItem(destinoActual);
+            }
+            actualizado = false;
     }
+    
+
+    private void ejecutarRuta() {
+        Ciudades oEnum = (Ciudades) jComboInicio.getSelectedItem();
+        Ciudades dEnum = (Ciudades) jComboDestino.getSelectedItem();
+        if (oEnum == null || dEnum == null) {
+            return;
+        }
+
+        Ciudad cOrigen = UtilidadesGrafo.buscarCiudad(mapa, oEnum);
+        Ciudad cDestino = UtilidadesGrafo.buscarCiudad(mapa, dEnum);
+        String alg = (String) jComboAlgoritmo.getSelectedItem();
+
+        if ("Comparar Rapidez".equals(alg)) {
+            String[] candidatos = {"Dijkstra", "Bellman-Ford", "DAG-Shortest Path"};
+            String masRapido = "";
+            double mejorMs = Double.MAX_VALUE;
+            List<Ciudad> mejorRuta = Collections.emptyList();
+
+            for (String nombreAlg : candidatos) {
+                long t0 = System.nanoTime();
+                List<Ciudad> r = correrAlgoritmo(nombreAlg, oEnum, dEnum);
+                double ms = (System.nanoTime() - t0) / 1_000_000.0;
+                if (!r.isEmpty() && ms < mejorMs) {
+                    mejorMs = ms;
+                    masRapido = nombreAlg;
+                    mejorRuta = r;
+                }
+            }
+
+            int costo = calcularCostoTotal(mejorRuta);
+            String msg = mejorRuta.isEmpty()
+                    ? "Sin ruta encontrada entre " + oEnum + " y " + dEnum + "."
+                    : "Más rápido: " + masRapido + " (" + String.format("%.3f", mejorMs) + " ms) | Costo: " + costo;
+            lblResultado.setText("<html><body style='width:265px'>" + msg + "</body></html>");
+            lienzo.setRutaResultado(cOrigen, cDestino, mejorRuta, msg);
+            return;
+        }
+
+        long inicio = System.nanoTime();
+        List<Ciudad> ruta = correrAlgoritmo(alg, oEnum, dEnum);
+        double ms = (System.nanoTime() - inicio) / 1_000_000.0;
+        int costo = calcularCostoTotal(ruta);
+
+        String texto = ruta.isEmpty()
+                ? alg + ": Sin ruta (" + String.format("%.3f", ms) + " ms)"
+                : alg + " (" + String.format("%.3f", ms) + " ms) | Costo: " + costo;
+        lblResultado.setText("<html><body style='width:265px'>" + texto + "</body></html>");
+        lienzo.setRutaResultado(cOrigen, cDestino, ruta, texto);
+    }
+    
+    private List<Ciudad> correrAlgoritmo(String alg, Ciudades oEnum, Ciudades dEnum) {
+        if ("Bellman-Ford".equals(alg)) {
+            return BellmanFord.ejecutar(mapa, oEnum, dEnum);
+        } else if ("DAG-Shortest Path".equals(alg)) {
+            return OrdenTopologico.ejecutar(mapa, oEnum, dEnum);
+        }
+        return Dijkstra.ejecutar(mapa, oEnum, dEnum);
+    }
+    private int calcularCostoTotal(List<Ciudad> ruta) {
+        if (ruta == null || ruta.size() < 2) {
+            return 0;
+        }
+        int suma = 0;
+        for (int i = 0; i < ruta.size() - 1; i++) {
+            Ciudad u = ruta.get(i);
+            Ciudad v = ruta.get(i + 1);
+            int mejorArista = Integer.MAX_VALUE;
+            for (Carretera c : u.getCarreteras()) {
+                if (c.getDestino().equals(v) && c.getCosto() < mejorArista) {
+                    mejorArista = c.getCosto();
+                }
+            }
+            if (mejorArista != Integer.MAX_VALUE) {
+                suma += mejorArista;
+            }
+        }
+        return suma;
+    }
+
+    
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -174,10 +398,7 @@ public class MapaDeGrafo extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jComboInicioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboInicioActionPerformed
-        //TODO    
-        
-        
-        
+        //TODO        
     }//GEN-LAST:event_jComboInicioActionPerformed
    
     public static void main(String args[]) {
